@@ -1,5 +1,5 @@
 /* Service Worker for Salom · Shalom PWA — caches core app shell & visited audio clips for offline use */
-const CACHE_NAME = 'salom-shalom-v4';
+const CACHE_NAME = 'salom-shalom-v5';
 const CORE_ASSETS = [
   './',
   './index.html',

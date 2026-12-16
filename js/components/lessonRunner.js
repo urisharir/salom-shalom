@@ -776,6 +776,7 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
     const inner = el('div', { className: 'lesson-footer-inner' });
 
     if (feedback) {
+      inner.classList.add('has-feedback');
       inner.appendChild(el('div', { className: 'feedback-msg' },
         el('div', { className: 'feedback-icon' }, feedback.ok ? Icons.check(20) : Icons.close(20)),
         el('div', null,
@@ -793,20 +794,22 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
         onClick: advanceNext
       }, t('continueBtn', uiLang, uzScript)));
     } else if (ex.type === 'intro_letter' || ex.type === 'intro_word') {
-      inner.appendChild(el('div', null));
+      inner.classList.add('single-action');
+      inner.appendChild(el('div', { className: 'footer-spacer' }));
       inner.appendChild(el('button', {
         type: 'button',
         className: 'btn btn-primary',
         onClick: advanceNext
       }, t('gotIt', uiLang, uzScript)));
     } else if (ex.type === 'trace') {
-      inner.appendChild(el('div', { className: 'prompt-sub-text' }, t('traceTip', uiLang, uzScript)));
+      inner.appendChild(el('div', { className: 'prompt-sub-text', style: { flex: '1', minWidth: '0' } }, t('traceTip', uiLang, uzScript)));
       inner.appendChild(el('button', {
         type: 'button',
         className: 'btn btn-secondary btn-sm',
         onClick: advanceNext
       }, t('continueBtn', uiLang, uzScript)));
     } else if (ex.type === 'speak') {
+      inner.classList.add('dual-action');
       inner.appendChild(el('button', {
         type: 'button',
         className: 'btn btn-ghost',
@@ -824,7 +827,8 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
     } else {
       // Check button for choice & word_bank exercises
       const canCheck = ex.type === 'word_bank' ? placedTokens.length > 0 : Boolean(selectedChoice);
-      inner.appendChild(el('div', null));
+      inner.classList.add('single-action');
+      inner.appendChild(el('div', { className: 'footer-spacer' }));
       inner.appendChild(el('button', {
         type: 'button',
         className: 'btn btn-primary',
@@ -886,13 +890,13 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
         onClick: onExit
       }, t('backToPath', uiLang, uzScript))
     );
-    container.appendChild(el('div', { className: 'lesson-screen', style: { justifyContent: 'center', padding: '18px' } }, card));
+    container.appendChild(el('div', { className: 'lesson-screen lesson-screen-scroll', style: { justifyContent: 'center', padding: '18px' } }, card));
   }
 
   function renderCelebration(xpGain, accuracy) {
     clear(container);
     const track = store.getTrack();
-    const screen = el('div', { className: 'lesson-screen', style: { justifyContent: 'center', padding: '18px' } });
+    const screen = el('div', { className: 'lesson-screen lesson-screen-scroll', style: { justifyContent: 'center', padding: '18px' } });
 
     // Confetti shower
     const confetti = el('div', { className: 'confetti-layer' });
