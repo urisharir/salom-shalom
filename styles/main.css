@@ -612,6 +612,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .unit-banner.theme-terracotta { background: var(--terracotta); border-bottom-color: var(--terracotta-dark); }
 .unit-banner.theme-coral { background: var(--coral); border-bottom-color: var(--coral-dark); }
 .unit-banner.theme-cobalt { background: var(--cobalt); border-bottom-color: var(--cobalt-dark); }
+.unit-banner.theme-olive { background: var(--olive); border-bottom-color: var(--olive-dark); }
 
 .unit-meta {
   position: relative;
@@ -746,6 +747,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .node-btn.theme-terracotta { background: var(--terracotta); border-bottom-color: var(--terracotta-dark); }
 .node-btn.theme-coral { background: var(--coral); border-bottom-color: var(--coral-dark); }
 .node-btn.theme-cobalt { background: var(--cobalt); border-bottom-color: var(--cobalt-dark); }
+.node-btn.theme-olive { background: var(--olive); border-bottom-color: var(--olive-dark); }
 
 .node-btn.state-completed {
   background: var(--gold);
@@ -2133,4 +2135,203 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 @keyframes confettiFall {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
   100% { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+}
+
+/* ==========================================================================
+   Course Sections, Cloze Grammar Drills & Interactive Mini-Dialogues (v2)
+   ========================================================================== */
+
+.section-jump-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.section-jump-btn {
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 2px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.section-jump-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal-dark);
+  background: var(--teal-soft);
+}
+
+.course-progress-pill {
+  margin-inline-start: auto;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.section-divider {
+  margin: 10px 0 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 2px dashed var(--border-strong);
+  scroll-margin-top: 76px;
+}
+
+.section-divider-title {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.section-divider-sub {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+/* Cloze Fill-in-the-Blank Card */
+.cloze-card {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.cloze-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.38rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.cloze-blank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+  padding: 4px 14px;
+  border-radius: 12px;
+  border: 2px dashed var(--cobalt);
+  background: var(--cobalt-soft);
+  color: var(--cobalt-dark);
+}
+
+.cloze-blank.filled {
+  border-style: solid;
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal-dark);
+}
+
+/* Interactive Mini-Dialogue Story Feed */
+.dialogue-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.dialogue-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dialogue-bubble {
+  max-width: 92%;
+  padding: 12px 15px;
+  border-radius: 18px;
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  background: var(--bg-surface);
+  animation: fadeIn 0.2s ease;
+}
+
+.dialogue-bubble.speaker-a {
+  align-self: flex-start;
+  background: var(--teal-soft);
+  border-color: rgba(14, 165, 164, 0.32);
+}
+
+.dialogue-bubble.speaker-b {
+  align-self: flex-end;
+  background: var(--cobalt-soft);
+  border-color: rgba(43, 125, 233, 0.30);
+}
+
+.dialogue-bubble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.dialogue-speaker {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.dialogue-play-mini {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cobalt-dark);
+}
+
+.dialogue-play-mini:hover {
+  border-color: var(--cobalt);
+  background: #FFFFFF;
+}
+
+.dialogue-line-target {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.dialogue-line-phon {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cobalt-dark);
+  margin-top: 3px;
+}
+
+.dialogue-line-trans {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.dialogue-replay-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
 }

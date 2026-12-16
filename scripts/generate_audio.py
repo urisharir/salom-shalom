@@ -52,27 +52,69 @@ HE_LEXICON_TTS_OVERRIDES = {
     "w_morning": "בֹּקֶר",
     "w_pharmacy": "בית מִרְקַחַת",
     "p_once_a_day": "פעם בַּיוֹם",
+    # Extended lexicon (Units 7–16) homograph disambiguations (dagesh-free wherever possible)
+    "n_6": "שֵׁשׁ",
+    "n_7": "שֶׁבַע",
+    "w_here": "פֹּה",
+    "w_food": "אוֹכֶל",
+    "w_v_eat": "אוֹכֵל",
+    "w_neighbor": "שָׁכֵן",
+    "w_old": "יָשָׁן",
+    "w_v_sleep": "יָשֵׁן",
+    "w_white": "לָבָן",
+    "w_hungry": "רָעֵב",
+    "w_thirsty": "צָמֵא",
+    "w_other": "אַחֵר",
+    "w_if": "אִם",
+    "w_v_speak": "מֶדַבֵּר",
+    "w_husband": "בַּעַל",  # Hand-tuned declarative BA-al preserved in assets/audio/he/w_husband.m4a
+    "p_sign_here": "בבקשה תחתום פֹּה",
+    "p_is_it_far": "זה רחוק מִפֹּה?",
 }
 
 
-def extract_lexicon_items(js_path: str):
-    """Extracts (id, uz_text, he_text) tuples from lexicon.js."""
+def extract_lexicon_items(js_paths):
+    """Extracts (id, uz_text, he_text) tuples from one or more lexicon JS files."""
+    if isinstance(js_paths, str):
+        js_paths = [js_paths]
+    items = []
+    for js_path in js_paths:
+        if not os.path.exists(js_path):
+            continue
+        with open(js_path, "r", encoding="utf-8") as f:
+            text = f.read()
+
+        blocks = re.split(r"\n\s*\{\s*\n", text)
+        for block in blocks:
+            m_id = re.search(r"id:\s*'([a-z0-9_]+)'", block)
+            m_uz = re.search(r"uz:\s*\{\s*lat:\s*'([^']+)'", block)
+            m_he_plain = re.search(r"he:\s*\{[^}]*plain:\s*'([^']+)'", block)
+            if m_id and m_uz and m_he_plain:
+                item_id = m_id.group(1)
+                uz_clean = m_uz.group(1).replace("...", "")
+                he_raw = HE_LEXICON_TTS_OVERRIDES.get(item_id, m_he_plain.group(1))
+                he_clean = he_raw.replace("...", "")
+                items.append((item_id, uz_clean, he_clean))
+    return items
+
+
+def extract_dialogue_lines(js_path: str):
+    """Extracts (id, voice_gender, uz_text, he_text) tuples from dialogues.js."""
+    if not os.path.exists(js_path):
+        return []
     with open(js_path, "r", encoding="utf-8") as f:
         text = f.read()
 
     items = []
     blocks = re.split(r"\n\s*\{\s*\n", text)
     for block in blocks:
-        m_id = re.search(r"id:\s*'([a-z0-9_]+)'", block)
-        m_uz = re.search(r"uz:\s*\{\s*lat:\s*'([^']+)'", block)
-        m_he_plain = re.search(r"he:\s*\{[^}]*plain:\s*'([^']+)'", block)
-        if m_id and m_uz and m_he_plain:
-            item_id = m_id.group(1)
-            # Clean trailing ellipsis for smoother TTS speech
-            uz_clean = m_uz.group(1).replace("...", "")
-            he_raw = HE_LEXICON_TTS_OVERRIDES.get(item_id, m_he_plain.group(1))
-            he_clean = he_raw.replace("...", "")
-            items.append((item_id, uz_clean, he_clean))
+        m_id = re.search(r"id:\s*'(d_[a-z0-9_]+)'", block)
+        m_voice = re.search(r"voice:\s*'([mf])'", block)
+        # Anchor to newline so we never match speaker: { ..., uz: { lat: '...' } }
+        m_uz = re.search(r"\n\s*uz:\s*\{\s*lat:\s*'([^']+)'", block)
+        m_he_plain = re.search(r"\n\s*he:\s*\{[^}]*plain:\s*'([^']+)'", block)
+        if m_id and m_voice and m_uz and m_he_plain:
+            items.append((m_id.group(1), m_voice.group(1), m_uz.group(1), m_he_plain.group(1)))
     return items
 
 
@@ -135,7 +177,11 @@ async def main_async(args):
 
     uz_letters = extract_alphabet_items(os.path.join(PROJECT_ROOT, "js", "data", "alphabetUz.js"))
     he_letters = extract_alphabet_items(os.path.join(PROJECT_ROOT, "js", "data", "alphabetHe.js"))
-    lexicon = extract_lexicon_items(os.path.join(PROJECT_ROOT, "js", "data", "lexicon.js"))
+    lexicon = extract_lexicon_items([
+        os.path.join(PROJECT_ROOT, "js", "data", "lexicon.js"),
+        os.path.join(PROJECT_ROOT, "js", "data", "lexiconExtra.js"),
+    ])
+    dialogue_lines = extract_dialogue_lines(os.path.join(PROJECT_ROOT, "js", "data", "dialogues.js"))
 
     jobs = []
     if not args.words_only:
@@ -151,6 +197,13 @@ async def main_async(args):
                 jobs.append(("uz", wid, uz_txt, args.uz_voice))
             if args.lang in ("all", "he"):
                 jobs.append(("he", wid, he_txt, args.he_voice))
+        for did, gender, uz_txt, he_txt in dialogue_lines:
+            uz_v = args.uz_male_voice if gender == "m" else args.uz_voice
+            he_v = args.he_male_voice if gender == "m" else args.he_voice
+            if args.lang in ("all", "uz"):
+                jobs.append(("uz", did, uz_txt, uz_v))
+            if args.lang in ("all", "he"):
+                jobs.append(("he", did, he_txt, he_v))
 
     if args.only_ids:
         want = set(args.only_ids.split(","))
@@ -195,8 +248,10 @@ async def main_async(args):
 
 def main():
     parser = argparse.ArgumentParser(description="Generate neural TTS MP3 audio for Salom · Shalom")
-    parser.add_argument("--uz-voice", default="uz-UZ-MadinaNeural", help="Edge TTS Uzbek voice")
-    parser.add_argument("--he-voice", default="he-IL-HilaNeural", help="Edge TTS Hebrew voice")
+    parser.add_argument("--uz-voice", default="uz-UZ-MadinaNeural", help="Edge TTS Uzbek female voice")
+    parser.add_argument("--uz-male-voice", default="uz-UZ-SardorNeural", help="Edge TTS Uzbek male voice (dialogues)")
+    parser.add_argument("--he-voice", default="he-IL-HilaNeural", help="Edge TTS Hebrew female voice")
+    parser.add_argument("--he-male-voice", default="he-IL-AvriNeural", help="Edge TTS Hebrew male voice (dialogues)")
     parser.add_argument("--concurrency", type=int, default=2, help="Max concurrent TTS requests")
     parser.add_argument("--force", action="store_true", help="Regenerate even if MP3 already exists")
     parser.add_argument("--letters-only", action="store_true", help="Only generate/regenerate alphabet letter clips")

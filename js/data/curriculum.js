@@ -9,9 +9,15 @@
 import { UZBEK_ALPHABET } from './alphabetUz.js';
 import { HEBREW_ALPHABET } from './alphabetHe.js';
 import { LEXICON_MAP } from './lexicon.js';
+import { DIALOGUE_MAP } from './dialogues.js';
+import { UZBEK_UNITS_EXTRA, HEBREW_UNITS_EXTRA, COURSE_SECTIONS } from './curriculumExtra.js';
+
+export { COURSE_SECTIONS };
 
 export function getCourseUnits(targetLang) {
-  return targetLang === 'he' ? HEBREW_UNITS : UZBEK_UNITS;
+  return targetLang === 'he'
+    ? [...HEBREW_UNITS, ...HEBREW_UNITS_EXTRA]
+    : [...UZBEK_UNITS, ...UZBEK_UNITS_EXTRA];
 }
 
 // ============================================================================
@@ -132,9 +138,9 @@ const UZBEK_UNITS = [
     lessons: [
       {
         id: 'uz_l3_1', type: 'scenario',
-        title: { en: 'Numbers 1–5', he: 'מספרים 1–5' },
-        subtitle: { en: 'Bir, Ikki, Uch, Toʻrt, Besh', he: 'Bir, Ikki, Uch, Toʻrt, Besh' },
-        words: ['n_1', 'n_2', 'n_3', 'n_4', 'n_5'],
+        title: { en: 'Numbers 1–9', he: 'מספרים 1–9' },
+        subtitle: { en: 'Bir, Ikki, Uch, Toʻrt, Besh, Olti, Yetti, Sakkiz, Toʻqqiz', he: 'Bir, Ikki, Uch, Toʻrt, Besh, Olti, Yetti, Sakkiz, Toʻqqiz' },
+        words: ['n_1', 'n_2', 'n_3', 'n_4', 'n_5', 'n_6', 'n_7', 'n_8', 'n_9'],
         sentences: []
       },
       {
@@ -402,9 +408,9 @@ const HEBREW_UNITS = [
     lessons: [
       {
         id: 'he_l3_1', type: 'scenario',
-        title: { en: 'Numbers 1–5', uz: { lat: 'Raqamlar 1–5', cyr: 'Рақамлар 1–5' } },
-        subtitle: { en: 'אַחַת, שְׁתַּיִם, שָׁלוֹשׁ, אַרְבַּע, חָמֵשׁ', uz: { lat: 'Bir, Ikki, Uch, Toʻrt, Besh', cyr: 'Бир, Икки, Уч, Тўрт, Беш' } },
-        words: ['n_1', 'n_2', 'n_3', 'n_4', 'n_5'],
+        title: { en: 'Numbers 1–9', uz: { lat: 'Raqamlar 1–9', cyr: 'Рақамлар 1–9' } },
+        subtitle: { en: 'אַחַת, שְׁתַּיִם, שָׁלוֹשׁ, אַרְבַּע, חָמֵשׁ, שֵׁשׁ, שֶׁבַע, שְׁמוֹנֶה, תֵּשַׁע', uz: { lat: 'Bir, Ikki, Uch, Toʻrt, Besh, Olti, Yetti, Sakkiz, Toʻqqiz', cyr: 'Бир, Икки, Уч, Тўрт, Беш, Олти, Етти, Саккиз, Тўққиз' } },
+        words: ['n_1', 'n_2', 'n_3', 'n_4', 'n_5', 'n_6', 'n_7', 'n_8', 'n_9'],
         sentences: []
       },
       {
@@ -616,13 +622,23 @@ export function buildLessonExercises(lesson, unitIndex, courseMeta) {
     return exercises;
   }
 
+  if (lesson.type === 'dialogue') {
+    const dialogue = DIALOGUE_MAP[lesson.dialogueId];
+    if (!dialogue) return exercises;
+    exercises.push({ type: 'dialogue', dialogue, unitIndex });
+    (dialogue.questions || []).forEach((q, qIndex) => {
+      exercises.push({ type: 'dialogue_q', dialogue, question: q, qIndex, unitIndex });
+    });
+    return exercises;
+  }
+
   // ==================== SCENARIO / VOCABULARY / GRAMMAR LESSON ====================
   const words = (lesson.words || []).map((id) => LEXICON_MAP[id]).filter(Boolean);
   const sentences = (lesson.sentences || []).map((id) => LEXICON_MAP[id]).filter(Boolean);
   const allPool = Array.from(new Set([...words, ...sentences]));
 
-  // 1. Introduce 2 key new words/phrases with audio + cultural/grammar notes
-  for (const item of words.slice(0, 2)) {
+  // 1. Introduce up to 3 key new words/phrases with audio + cultural/grammar notes
+  for (const item of words.slice(0, Math.min(3, words.length))) {
     exercises.push({ type: 'intro_word', item, unitIndex });
   }
 
@@ -658,9 +674,21 @@ export function buildLessonExercises(lesson, unitIndex, courseMeta) {
     });
   }
 
-  // 5. Duolingo Word-Bank Sentence Builder (for multi-word phrases!)
+  // 5. Fill-in-the-Blank Grammar Drill (cloze!) for multi-word sentences
   const multiWordItems = sentences.length > 0 ? sentences : words.filter((w) => countWords(w, targetLang) >= 2);
-  for (const item of multiWordItems.slice(0, 2)) {
+  if (multiWordItems.length > 0) {
+    const clozeItem = multiWordItems[0];
+    exercises.push({
+      type: 'cloze',
+      item: clozeItem,
+      distractorPool: allPool.filter((w) => w.id !== clozeItem.id),
+      unitIndex
+    });
+  }
+
+  // 6. Duolingo Word-Bank Sentence Builder (for multi-word phrases!)
+  const bankCandidates = multiWordItems.length > 1 ? multiWordItems.slice(1, 3) : multiWordItems.slice(0, 1);
+  for (const item of bankCandidates) {
     exercises.push({
       type: 'word_bank',
       item,
@@ -669,9 +697,9 @@ export function buildLessonExercises(lesson, unitIndex, courseMeta) {
     });
   }
 
-  // 6. Native -> Target script choice
+  // 7. Native -> Target script choice
   if (words.length >= 4) {
-    const item = words[3];
+    const item = words[Math.min(3, words.length - 1)];
     const distractors = pickDistractors(item, allPool, 3);
     exercises.push({
       type: 'reverse_choice',
@@ -681,13 +709,48 @@ export function buildLessonExercises(lesson, unitIndex, courseMeta) {
     });
   }
 
-  // 7. Speaking Practice (key phrase or word!)
+  // 8. Automatic Spaced Spiral Review: reinforce 1 earlier-unit word from Unit 3+
+  if (unitIndex >= 2) {
+    const earlierPool = collectEarlierUnitWords(targetLang, unitIndex, allPool);
+    if (earlierPool.length > 0) {
+      const reviewItem = shuffle(earlierPool)[0];
+      const distractors = pickDistractors(reviewItem, [...earlierPool, ...allPool], 3);
+      exercises.push({
+        type: 'listen_word_choice',
+        item: reviewItem,
+        options: shuffle([reviewItem, ...distractors]),
+        isSpacedReview: true,
+        unitIndex
+      });
+    }
+  }
+
+  // 9. Speaking Practice (key phrase or word!)
   const speakItem = sentences[0] || words[0];
   if (speakItem) {
     exercises.push({ type: 'speak', item: speakItem, unitIndex });
   }
 
   return exercises;
+}
+
+function collectEarlierUnitWords(targetLang, currentUnitIndex, excludeItems) {
+  const excludeIds = new Set(excludeItems.map((x) => x.id));
+  const units = getCourseUnits(targetLang);
+  const found = [];
+  const seen = new Set();
+  for (const u of units) {
+    if (u.index >= currentUnitIndex) break;
+    for (const l of u.lessons) {
+      for (const wid of (l.words || [])) {
+        if (!excludeIds.has(wid) && !seen.has(wid) && LEXICON_MAP[wid]) {
+          seen.add(wid);
+          found.push(LEXICON_MAP[wid]);
+        }
+      }
+    }
+  }
+  return found;
 }
 
 /**

@@ -18,7 +18,17 @@ const CATEGORIES = [
   { id: 'numbers', key: 'catNumbers' },
   { id: 'supermarket', key: 'catSupermarket' },
   { id: 'pharmacy', key: 'catPharmacy' },
-  { id: 'post', key: 'catPost' }
+  { id: 'post', key: 'catPost' },
+  { id: 'time', key: 'catTime' },
+  { id: 'transit', key: 'catTransit' },
+  { id: 'food', key: 'catFood' },
+  { id: 'home', key: 'catHome' },
+  { id: 'family', key: 'catFamily' },
+  { id: 'work', key: 'catWork' },
+  { id: 'doctor', key: 'catDoctor' },
+  { id: 'adjectives', key: 'catAdjectives' },
+  { id: 'verbs', key: 'catVerbs' },
+  { id: 'services', key: 'catServices' }
 ];
 
 export function renderPhrasebookView({ openModal, onStartWeakReview }) {

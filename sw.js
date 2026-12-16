@@ -1,5 +1,5 @@
 /* Service Worker for Salom · Shalom PWA — caches core app shell & visited audio clips for offline use */
-const CACHE_NAME = 'salom-shalom-v5';
+const CACHE_NAME = 'salom-shalom-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -16,7 +16,10 @@ const CORE_ASSETS = [
   './js/data/alphabetUz.js',
   './js/data/alphabetHe.js',
   './js/data/lexicon.js',
+  './js/data/lexiconExtra.js',
+  './js/data/dialogues.js',
   './js/data/curriculum.js',
+  './js/data/curriculumExtra.js',
   './js/components/icons.js',
   './js/components/tracer.js',
   './js/components/lessonRunner.js',

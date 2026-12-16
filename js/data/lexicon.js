@@ -3,7 +3,9 @@
  * Powers lessons, word-bank builders, audio pre-generation, spaced repetition, and the Real-Life Israel Phrasebook.
  */
 
-export const LEXICON = [
+import { LEXICON_EXTRA } from './lexiconExtra.js';
+
+const BASE_LEXICON = [
   // ==================== CORE WORDS & ALPHABET STAGE BUILDERS ====================
   {
     id: 'w_salom', category: 'greetings', cognate: true,
@@ -705,6 +707,8 @@ export const LEXICON = [
     en: 'This is my turn'
   }
 ];
+
+export const LEXICON = [...BASE_LEXICON, ...LEXICON_EXTRA];
 
 export const LEXICON_MAP = Object.fromEntries(LEXICON.map((item) => [item.id, item]));
 

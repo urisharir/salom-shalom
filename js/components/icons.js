@@ -139,5 +139,73 @@ export const Icons = {
 
   spark: (s = 22) => makeIcon([
     svg('path', { d: 'M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z' })
+  ], s),
+
+  clock: (s = 24) => makeIcon([
+    svg('circle', { cx: '12', cy: '12', r: '9' }),
+    svg('polyline', { points: '12 7 12 12 15.5 14' })
+  ], s),
+
+  bus: (s = 24) => makeIcon([
+    svg('rect', { x: '4', y: '4', width: '16', height: '14', rx: '3' }),
+    svg('line', { x1: '4', y1: '11', x2: '20', y2: '11' }),
+    svg('circle', { cx: '8', cy: '15', r: '1' }),
+    svg('circle', { cx: '16', cy: '15', r: '1' }),
+    svg('line', { x1: '7', y1: '18', x2: '7', y2: '21' }),
+    svg('line', { x1: '17', y1: '18', x2: '17', y2: '21' })
+  ], s),
+
+  coffee: (s = 24) => makeIcon([
+    svg('path', { d: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V9z' }),
+    svg('path', { d: 'M16 10h2a2.5 2.5 0 0 1 0 5h-2' }),
+    svg('line', { x1: '8', y1: '4', x2: '8', y2: '6' }),
+    svg('line', { x1: '12', y1: '4', x2: '12', y2: '6' })
+  ], s),
+
+  home: (s = 24) => makeIcon([
+    svg('path', { d: 'M3 11l9-8 9 8' }),
+    svg('path', { d: 'M5 10v10h14V10' }),
+    svg('path', { d: 'M10 20v-6h4v6' })
+  ], s),
+
+  people: (s = 24) => makeIcon([
+    svg('circle', { cx: '9', cy: '8', r: '3.2' }),
+    svg('path', { d: 'M3 19a6 6 0 0 1 12 0' }),
+    svg('circle', { cx: '17', cy: '9', r: '2.5' }),
+    svg('path', { d: 'M16 19a4.5 4.5 0 0 1 5-4.4' })
+  ], s),
+
+  briefcase: (s = 24) => makeIcon([
+    svg('rect', { x: '3', y: '7', width: '18', height: '13', rx: '2.5' }),
+    svg('path', { d: 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' }),
+    svg('line', { x1: '3', y1: '13', x2: '21', y2: '13' })
+  ], s),
+
+  sun: (s = 24) => makeIcon([
+    svg('circle', { cx: '12', cy: '12', r: '4' }),
+    svg('line', { x1: '12', y1: '2', x2: '12', y2: '5' }),
+    svg('line', { x1: '12', y1: '19', x2: '12', y2: '22' }),
+    svg('line', { x1: '2', y1: '12', x2: '5', y2: '12' }),
+    svg('line', { x1: '19', y1: '12', x2: '22', y2: '12' }),
+    svg('line', { x1: '4.9', y1: '4.9', x2: '7', y2: '7' }),
+    svg('line', { x1: '17', y1: '17', x2: '19.1', y2: '19.1' }),
+    svg('line', { x1: '19.1', y1: '4.9', x2: '17', y2: '7' }),
+    svg('line', { x1: '7', y1: '17', x2: '4.9', y2: '19.1' })
+  ], s),
+
+  bank: (s = 24) => makeIcon([
+    svg('polygon', { points: '3 9 12 3 21 9 3 9' }),
+    svg('line', { x1: '6', y1: '9', x2: '6', y2: '18' }),
+    svg('line', { x1: '10', y1: '9', x2: '10', y2: '18' }),
+    svg('line', { x1: '14', y1: '9', x2: '14', y2: '18' }),
+    svg('line', { x1: '18', y1: '9', x2: '18', y2: '18' }),
+    svg('line', { x1: '3', y1: '19', x2: '21', y2: '19' })
+  ], s),
+
+  story: (s = 24) => makeIcon([
+    svg('path', { d: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20' }),
+    svg('path', { d: 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z' }),
+    svg('path', { d: 'M9 8h6' }),
+    svg('path', { d: 'M9 12h4' })
   ], s)
 };

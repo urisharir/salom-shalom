@@ -8,8 +8,8 @@
 import { store } from './state.js';
 
 const SAFE_ID_RE = /^[a-z0-9_]+$/;
-const AUDIO_VERSION = '4';
-const M4A_CLIPS = new Set(['he/he_lamed', 'he/w_non']);
+const AUDIO_VERSION = '5';
+const M4A_CLIPS = new Set(['he/he_lamed', 'he/w_non', 'he/w_husband']);
 let currentAudio = null;
 let audioCtx = null;
 

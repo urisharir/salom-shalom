@@ -12,7 +12,7 @@ import { isSpeechRecognitionSupported, isRecorderSupported, startSpeechRecogniti
 import { formatHebrew, formatUzbek, isNiqqudHidden, matchSpeech, normalizeForCompare } from '../scriptUtils.js';
 import { t, localize } from '../i18n.js';
 import { store } from '../state.js';
-import { LEXICON_MAP } from '../data/lexicon.js';
+import { LEXICON, LEXICON_MAP } from '../data/lexicon.js';
 
 export function mountLessonRunner(container, { lesson, unitIndex, exercises, onExit, isReview = false }) {
   const courseMeta = store.getCourseMeta();
@@ -33,6 +33,9 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
   let selectedChoice = null;
   let placedTokens = [];
   let bankTokens = [];
+  let clozeState = null;
+  let dialogueReveal = 1;
+  let dialogueShowTrans = false;
   let traceCompleted = false;
   let matchState = null;
   let feedback = null; // null | { ok: boolean, expectedText?: string }
@@ -90,10 +93,44 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
     selectedChoice = null;
     placedTokens = [];
     bankTokens = [];
+    clozeState = null;
+    dialogueReveal = 1;
+    dialogueShowTrans = false;
     traceCompleted = false;
     matchState = null;
     feedback = null;
     revealVowels = false;
+
+    if (ex && ex.type === 'cloze') {
+      const targetStr = targetText(ex.item, false);
+      const tokens = splitSentenceTokens(targetStr);
+      // Prefer a meaningful content word (length >= 2, near middle/end) for the grammar blank
+      let blankIdx = tokens.length - 1;
+      for (let i = tokens.length - 1; i >= 0; i--) {
+        if (tokens[i].length >= 3) { blankIdx = i; break; }
+      }
+      const answer = tokens[blankIdx] || tokens[0] || targetStr;
+      const distractors = [];
+      const pool = [...(ex.distractorPool || []), ...shuffle(LEXICON).slice(0, 20)];
+      for (const dItem of pool) {
+        for (const tok of splitSentenceTokens(targetText(dItem, false))) {
+          if (
+            normalizeForCompare(tok, targetLang) !== normalizeForCompare(answer, targetLang) &&
+            !distractors.some((x) => normalizeForCompare(x, targetLang) === normalizeForCompare(tok, targetLang))
+          ) {
+            distractors.push(tok);
+          }
+          if (distractors.length >= 3) break;
+        }
+        if (distractors.length >= 3) break;
+      }
+      clozeState = {
+        tokens,
+        blankIdx,
+        answer,
+        options: shuffle([answer, ...distractors])
+      };
+    }
 
     if (ex && ex.type === 'word_bank') {
       const targetStr = targetText(ex.item, false);
@@ -185,6 +222,8 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
       setTimeout(() => playLetterAudio(ex.letter), 180);
     } else if (ex.type === 'intro_word' || ex.type === 'listen_word_choice' || ex.type === 'speak') {
       setTimeout(() => playTargetAudio(ex.item), 180);
+    } else if (ex.type === 'dialogue' && ex.dialogue && ex.dialogue.lines && ex.dialogue.lines[0]) {
+      setTimeout(() => playTargetAudio(ex.dialogue.lines[0]), 220);
     }
   }
 
@@ -233,6 +272,8 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
     const body = el('main', { className: 'lesson-body' });
     if (ex.isMistakeReview) {
       body.appendChild(el('div', { className: 'exercise-kicker review-kicker' }, Icons.replay(15), t('reviewMistake', uiLang, uzScript)));
+    } else if (ex.isSpacedReview) {
+      body.appendChild(el('div', { className: 'exercise-kicker review-kicker' }, Icons.replay(15), t('spacedReview', uiLang, uzScript)));
     }
 
     if (ex.type === 'intro_letter') renderIntroLetter(body, ex);
@@ -243,7 +284,10 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
     else if (ex.type === 'read_choice') renderWordChoice(body, ex, 'read');
     else if (ex.type === 'reverse_choice') renderWordChoice(body, ex, 'reverse');
     else if (ex.type === 'match_letters' || ex.type === 'match_words') renderMatchExercise(body, ex);
+    else if (ex.type === 'cloze') renderClozeExercise(body, ex);
     else if (ex.type === 'word_bank') renderWordBank(body, ex);
+    else if (ex.type === 'dialogue') renderDialogueExercise(body, ex);
+    else if (ex.type === 'dialogue_q') renderDialogueQuestion(body, ex);
     else if (ex.type === 'speak') renderSpeakExercise(body, ex);
 
     screen.appendChild(body);
@@ -768,6 +812,155 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
     body.appendChild(card);
   }
 
+  function renderClozeExercise(body, ex) {
+    const { item } = ex;
+    const cs = clozeState;
+    body.appendChild(el('div', { className: 'exercise-kicker' }, Icons.spark(15), t('fillBlank', uiLang, uzScript)));
+    body.appendChild(el('h2', { className: 'exercise-prompt' }, nativeText(item)));
+
+    const sentenceRow = el('div', { className: 'cloze-sentence', dir: targetLang === 'he' ? 'rtl' : 'ltr' });
+    cs.tokens.forEach((tok, idx) => {
+      if (idx === cs.blankIdx) {
+        const filled = selectedChoice !== null ? selectedChoice : '_____';
+        sentenceRow.appendChild(el('span', {
+          className: `cloze-blank ${selectedChoice !== null ? 'filled' : ''}`
+        }, langSpan(filled, targetLang)));
+      } else {
+        sentenceRow.appendChild(el('span', { className: 'cloze-word' }, langSpan(tok, targetLang)));
+      }
+    });
+
+    const card = el('div', { className: 'prompt-card cloze-card' },
+      sentenceRow,
+      el('div', { className: 'audio-controls', style: { marginTop: '8px' } },
+        el('button', {
+          type: 'button', className: 'btn btn-secondary btn-sm',
+          onClick: () => playTargetAudio(item, true)
+        }, Icons.slow(16), t('slowAudio', uiLang, uzScript))
+      )
+    );
+    body.appendChild(card);
+
+    const grid = el('div', { className: 'choices-grid' });
+    cs.options.forEach((optTok) => {
+      let stateCls = '';
+      if (feedback) {
+        if (optTok === cs.answer) stateCls = 'correct';
+        else if (selectedChoice === optTok) stateCls = 'wrong';
+      } else if (selectedChoice === optTok) {
+        stateCls = 'selected';
+      }
+      grid.appendChild(el('button', {
+        type: 'button',
+        className: `choice-tile ${stateCls}`,
+        disabled: Boolean(feedback),
+        onClick: () => {
+          sfx.tap();
+          selectedChoice = optTok;
+          render();
+        }
+      }, el('span', { className: 'choice-main' }, langSpan(optTok, targetLang))));
+    });
+    body.appendChild(grid);
+  }
+
+  function renderDialogueExercise(body, ex) {
+    const { dialogue } = ex;
+    body.appendChild(el('div', { className: 'exercise-kicker' }, Icons.story(15), t('dialogueKicker', uiLang, uzScript)));
+    body.appendChild(el('div', { className: 'dialogue-top-row' },
+      el('div', null,
+        el('h2', { className: 'exercise-prompt', style: { marginBottom: '4px' } }, localize(dialogue.title, uiLang, uzScript)),
+        el('div', { className: 'prompt-sub-text', style: { marginTop: 0 } }, localize(dialogue.setting, uiLang, uzScript))
+      ),
+      el('button', {
+        type: 'button',
+        className: 'niqqud-hint-btn',
+        onClick: () => {
+          sfx.tap();
+          dialogueShowTrans = !dialogueShowTrans;
+          render();
+        }
+      }, dialogueShowTrans ? t('hideTranslation', uiLang, uzScript) : t('showTranslation', uiLang, uzScript))
+    ));
+
+    const feed = el('div', { className: 'dialogue-feed' });
+    const visibleLines = dialogue.lines.slice(0, dialogueReveal);
+    visibleLines.forEach((line, idx) => {
+      const sideCls = idx % 2 === 0 ? 'speaker-a' : 'speaker-b';
+      const lineTarget = targetLang === 'he'
+        ? formatHebrew(line.he, niqqudMode, unitIndex, false)
+        : formatUzbek(line.uz, uzScript);
+      const lineNative = uiLang === 'he'
+        ? line.he.plain
+        : uiLang === 'uz'
+          ? formatUzbek(line.uz, uzScript)
+          : line.en;
+      const linePhon = targetLang === 'he' ? line.hePhon : line.uzPhon;
+
+      feed.appendChild(el('div', { className: `dialogue-bubble ${sideCls}` },
+        el('div', { className: 'dialogue-bubble-head' },
+          el('span', { className: 'dialogue-speaker' }, localize(line.speaker, uiLang, uzScript)),
+          el('div', { style: { display: 'flex', gap: '6px' } },
+            el('button', {
+              type: 'button',
+              className: 'dialogue-play-mini',
+              'aria-label': t('listenAudio', uiLang, uzScript),
+              onClick: () => playTargetAudio(line, false)
+            }, Icons.volume(15)),
+            el('button', {
+              type: 'button',
+              className: 'dialogue-play-mini',
+              'aria-label': t('slowAudio', uiLang, uzScript),
+              onClick: () => playTargetAudio(line, true)
+            }, Icons.slow(14))
+          )
+        ),
+        el('div', { className: 'dialogue-line-target' }, langSpan(lineTarget, targetLang)),
+        el('div', { className: 'dialogue-line-phon' }, linePhon),
+        dialogueShowTrans ? el('div', { className: 'dialogue-line-trans' }, lineNative) : null
+      ));
+    });
+    body.appendChild(feed);
+  }
+
+  function renderDialogueQuestion(body, ex) {
+    const { dialogue, question } = ex;
+    body.appendChild(el('div', { className: 'exercise-kicker' }, Icons.story(15), t('dialogueQuiz', uiLang, uzScript)));
+    body.appendChild(el('h2', { className: 'exercise-prompt' }, localize(question.prompt, uiLang, uzScript)));
+
+    // Compact replay strip for the dialogue lines
+    const replayRow = el('div', { className: 'dialogue-replay-strip' },
+      ...dialogue.lines.map((line, i) => el('button', {
+        type: 'button',
+        className: 'btn btn-secondary btn-sm',
+        onClick: () => playTargetAudio(line, false)
+      }, Icons.volume(14), `${i + 1}. ${localize(line.speaker, uiLang, uzScript)}`))
+    );
+    body.appendChild(replayRow);
+
+    const grid = el('div', { className: 'choices-grid single-col' });
+    question.options.forEach((opt, idx) => {
+      let stateCls = '';
+      if (feedback) {
+        if (idx === question.correctIndex) stateCls = 'correct';
+        else if (selectedChoice === idx) stateCls = 'wrong';
+      } else if (selectedChoice === idx) {
+        stateCls = 'selected';
+      }
+      grid.appendChild(el('button', {
+        type: 'button',
+        className: `choice-tile ${stateCls}`,
+        disabled: Boolean(feedback),
+        onClick: () => {
+          sfx.tap();
+          selectedChoice = idx;
+          render();
+        }
+      }, el('span', { className: 'choice-main' }, localize(opt, uiLang, uzScript))));
+    });
+    body.appendChild(grid);
+  }
+
   function renderFooter(ex) {
     const footerCls = feedback
       ? `lesson-footer ${feedback.ok ? 'feedback-correct' : 'feedback-wrong'}`
@@ -820,13 +1013,36 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
         className: 'btn btn-primary',
         onClick: () => handleGrade(true, targetText(ex.item, true), ex.item.id)
       }, t('markPracticed', uiLang, uzScript)));
+    } else if (ex.type === 'dialogue') {
+      const totalLines = ex.dialogue.lines.length;
+      const hasMore = dialogueReveal < totalLines;
+      inner.classList.add('single-action');
+      inner.appendChild(el('div', { className: 'footer-spacer' }));
+      inner.appendChild(el('button', {
+        type: 'button',
+        className: 'btn btn-primary',
+        onClick: () => {
+          if (hasMore) {
+            sfx.tap();
+            const nextLine = ex.dialogue.lines[dialogueReveal];
+            dialogueReveal += 1;
+            render();
+            // Scroll newly revealed dialogue bubble into view cleanly
+            const bodyEl = container.querySelector('.lesson-body');
+            if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight;
+            if (nextLine) setTimeout(() => playTargetAudio(nextLine, false), 120);
+          } else {
+            advanceNext();
+          }
+        }
+      }, hasMore ? `${t('nextLine', uiLang, uzScript)} (${dialogueReveal}/${totalLines})` : t('startQuiz', uiLang, uzScript)));
     } else if (ex.type === 'match_letters' || ex.type === 'match_words') {
       inner.appendChild(el('div', { className: 'prompt-sub-text' },
         `${matchState.matchedIds.size} / ${matchState.leftList.length}`
       ));
     } else {
-      // Check button for choice & word_bank exercises
-      const canCheck = ex.type === 'word_bank' ? placedTokens.length > 0 : Boolean(selectedChoice);
+      // Check button for choice, cloze, dialogue_q & word_bank exercises
+      const canCheck = ex.type === 'word_bank' ? placedTokens.length > 0 : selectedChoice !== null;
       inner.classList.add('single-action');
       inner.appendChild(el('div', { className: 'footer-spacer' }));
       inner.appendChild(el('button', {
@@ -866,6 +1082,14 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
       const expected = targetText(ex.item, false);
       const ok = normalizeForCompare(built, targetLang) === normalizeForCompare(expected, targetLang);
       handleGrade(ok, targetText(ex.item, true), ex.item.id);
+    } else if (ex.type === 'cloze') {
+      const ok = normalizeForCompare(selectedChoice, targetLang) === normalizeForCompare(clozeState.answer, targetLang);
+      playTargetAudio(ex.item, false);
+      handleGrade(ok, targetText(ex.item, true), ex.item.id);
+    } else if (ex.type === 'dialogue_q') {
+      const ok = selectedChoice === ex.question.correctIndex;
+      const expectedOpt = localize(ex.question.options[ex.question.correctIndex], uiLang, uzScript);
+      handleGrade(ok, expectedOpt);
     }
   }
 
@@ -950,7 +1174,17 @@ export function mountLessonRunner(container, { lesson, unitIndex, exercises, onE
     if (feedback || ex.type === 'intro_letter' || ex.type === 'intro_word') {
       e.preventDefault();
       advanceNext();
-    } else if ((ex.type === 'word_bank' && placedTokens.length > 0) || selectedChoice) {
+    } else if (ex.type === 'dialogue') {
+      e.preventDefault();
+      if (dialogueReveal < ex.dialogue.lines.length) {
+        const nextLine = ex.dialogue.lines[dialogueReveal];
+        dialogueReveal += 1;
+        render();
+        if (nextLine) setTimeout(() => playTargetAudio(nextLine, false), 120);
+      } else {
+        advanceNext();
+      }
+    } else if ((ex.type === 'word_bank' && placedTokens.length > 0) || selectedChoice !== null) {
       e.preventDefault();
       checkAnswer(ex);
     }

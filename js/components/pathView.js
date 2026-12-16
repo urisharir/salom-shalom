@@ -3,7 +3,7 @@
  */
 import { el, langSpan } from '../dom.js';
 import { Icons } from './icons.js';
-import { getCourseUnits } from '../data/curriculum.js';
+import { getCourseUnits, COURSE_SECTIONS } from '../data/curriculum.js';
 import { LEXICON_MAP } from '../data/lexicon.js';
 import { formatHebrew, formatUzbek } from '../scriptUtils.js';
 import { playClip, sfx } from '../audio.js';
@@ -74,6 +74,23 @@ export function renderPathView({ onStartLesson, openModal, showToast }) {
     u.lessons.forEach((l) => flatLessons.push({ unit: u, lesson: l }));
   });
 
+  const doneCount = flatLessons.filter(({ lesson }) => Boolean(track.completedLessons[lesson.id])).length;
+
+  // Quick Section Jump Bar + Course Progress Pill
+  const jumpBar = el('div', { className: 'section-jump-bar' },
+    ...COURSE_SECTIONS.map((sec, idx) => el('button', {
+      type: 'button',
+      className: 'section-jump-btn',
+      onClick: () => {
+        sfx.tap();
+        const target = document.getElementById(`path-section-${sec.id}`);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, `${idx + 1}. ${localize(sec.title, uiLang, uzScript).split('·')[1]?.trim() || localize(sec.title, uiLang, uzScript)}`)),
+    el('span', { className: 'course-progress-pill' }, `${doneCount}/${flatLessons.length} ${t('lessonsCompleted', uiLang, uzScript)}`)
+  );
+  root.appendChild(jumpBar);
+
   let firstIncompleteIdx = flatLessons.findIndex(({ lesson }) => !track.completedLessons[lesson.id]);
   if (firstIncompleteIdx === -1) firstIncompleteIdx = flatLessons.length - 1;
 
@@ -81,6 +98,15 @@ export function renderPathView({ onStartLesson, openModal, showToast }) {
   let globalIdx = 0;
 
   units.forEach((unit) => {
+    // Render Section Divider Banner at the start of each Duolingo-style course section
+    const secStart = COURSE_SECTIONS.find((s) => s.startUnit === unit.index);
+    if (secStart) {
+      pathContainer.appendChild(el('div', { className: 'section-divider', id: `path-section-${secStart.id}` },
+        el('div', { className: 'section-divider-title' }, localize(secStart.title, uiLang, uzScript)),
+        el('div', { className: 'section-divider-sub' }, localize(secStart.subtitle, uiLang, uzScript))
+      ));
+    }
+
     const section = el('section', { className: 'unit-section' });
 
     // Unit Banner
@@ -126,7 +152,7 @@ export function renderPathView({ onStartLesson, openModal, showToast }) {
             ? ''
             : 'state-locked';
 
-      const iconFn = Icons[unit.icon] || Icons.star;
+      const iconFn = lesson.type === 'dialogue' ? Icons.story : (Icons[unit.icon] || Icons.star);
       const btn = el('button', {
         type: 'button',
         id: `lesson-node-${lesson.id}`,

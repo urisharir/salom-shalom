@@ -33,22 +33,37 @@ def parse_alphabet(rel_path: str, field_name: str):
 
 
 def parse_lexicon():
-    text = read_text("js/data/lexicon.js")
     out = {}
-    for block in re.split(r"\n\s*\{\s*\n", text):
-        m_id = re.search(r"id:\s*'([a-z0-9_]+)'", block)
-        m_uz = re.search(r"uz:\s*\{\s*lat:\s*'([^']+)'", block)
-        m_uz_cyr = re.search(r"cyr:\s*'([^']+)'", block)
-        m_he_v = re.search(r"he:\s*\{\s*voweled:\s*'([^']+)'", block)
-        m_he_p = re.search(r"plain:\s*'([^']+)'", block)
-        if m_id and m_uz and m_he_v:
-            out[m_id.group(1)] = {
-                "uz_lat": m_uz.group(1),
-                "uz_cyr": m_uz_cyr.group(1) if m_uz_cyr else "",
-                "he_voweled": m_he_v.group(1),
-                "he_plain": m_he_p.group(1) if m_he_p else "",
-            }
+    for rel in ("js/data/lexicon.js", "js/data/lexiconExtra.js"):
+        full = os.path.join(PROJECT_ROOT, rel)
+        if not os.path.exists(full):
+            continue
+        text = read_text(rel)
+        for block in re.split(r"\n\s*\{\s*\n", text):
+            m_id = re.search(r"id:\s*'([a-z0-9_]+)'", block)
+            m_uz = re.search(r"uz:\s*\{\s*lat:\s*'([^']+)'", block)
+            m_uz_cyr = re.search(r"cyr:\s*'([^']+)'", block)
+            m_he_v = re.search(r"he:\s*\{\s*voweled:\s*'([^']+)'", block)
+            m_he_p = re.search(r"plain:\s*'([^']+)'", block)
+            if m_id and m_uz and m_he_v:
+                out[m_id.group(1)] = {
+                    "uz_lat": m_uz.group(1),
+                    "uz_cyr": m_uz_cyr.group(1) if m_uz_cyr else "",
+                    "he_voweled": m_he_v.group(1),
+                    "he_plain": m_he_p.group(1) if m_he_p else "",
+                }
     return out
+
+
+def parse_dialogues():
+    dlg_ids = set()
+    line_ids = []
+    full = os.path.join(PROJECT_ROOT, "js/data/dialogues.js")
+    if os.path.exists(full):
+        text = read_text("js/data/dialogues.js")
+        dlg_ids = set(re.findall(r"id:\s*'(dlg_[a-z0-9_]+)'", text))
+        line_ids = re.findall(r"id:\s*'(d_[a-z0-9_]+)'", text)
+    return dlg_ids, line_ids
 
 
 def tokenize_uz_latin(word: str):
@@ -79,9 +94,10 @@ def main():
     uz_alpha = parse_alphabet("js/data/alphabetUz.js", "key")
     he_alpha = parse_alphabet("js/data/alphabetHe.js", "glyph")
     lexicon = parse_lexicon()
-    curr_text = read_text("js/data/curriculum.js")
+    dlg_ids, dlg_line_ids = parse_dialogues()
+    curr_text = read_text("js/data/curriculum.js") + "\n" + read_text("js/data/curriculumExtra.js")
 
-    print(f"Loaded {len(uz_alpha)} Uzbek letters, {len(he_alpha)} Hebrew letters, {len(lexicon)} lexicon entries.")
+    print(f"Loaded {len(uz_alpha)} Uzbek letters, {len(he_alpha)} Hebrew letters, {len(lexicon)} lexicon entries, {len(dlg_ids)} dialogues ({len(dlg_line_ids)} lines).")
     if len(uz_alpha) != 30:
         failures.append(f"Expected 30 Uzbek alphabet entries (29 + tutuq), got {len(uz_alpha)}")
     if len(he_alpha) != 27:
@@ -98,6 +114,9 @@ def main():
     for wid in re.findall(r"'((?:w|p|n)_[a-z0-9_]+)'", curr_text):
         if wid not in lexicon:
             failures.append(f"curriculum.js references missing lexicon ID: {wid}")
+    for did in re.findall(r"'(dlg_[a-z0-9_]+)'", curr_text):
+        if did not in dlg_ids:
+            failures.append(f"curriculum references missing dialogue ID: {did}")
     for lid in re.findall(r"'((?:uz|he)_[a-z0-9_]+)'", curr_text):
         if lid.startswith(("uz_u", "uz_l", "he_u", "he_l")):
             continue
@@ -157,8 +176,8 @@ def main():
                     failures.append(f"[Security] {desc} found in {os.path.relpath(fpath, PROJECT_ROOT)}")
 
     # Audio file coverage report (must be > 512 bytes to count as valid MP3/M4A)
-    expected_uz = list(uz_alpha.keys()) + list(lexicon.keys())
-    expected_he = list(he_alpha.keys()) + list(lexicon.keys())
+    expected_uz = list(uz_alpha.keys()) + list(lexicon.keys()) + list(dlg_line_ids)
+    expected_he = list(he_alpha.keys()) + list(lexicon.keys()) + list(dlg_line_ids)
     def valid_audio(lang, item_id):
         for ext in ("mp3", "m4a"):
             p = os.path.join(PROJECT_ROOT, "assets", "audio", lang, f"{item_id}.{ext}")
