@@ -1,0 +1,18 @@
+{
+  "name": "Salom · Shalom — Uzbek & Hebrew Teacher",
+  "short_name": "Salom·Shalom",
+  "description": "Learn Uzbek (from Hebrew or English) and Hebrew (from Uzbek) through progressive alphabet tracing, audio, speaking, and everyday Israeli scenarios.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF8F3",
+  "theme_color": "#0EA5A4",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
